@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hiyori Chat Admin</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #4a4a4a;
+            margin-bottom: 30px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Tabs / View Switcher */
+        .admin-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        .nav-btn {
+            padding: 10px 20px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            color: #888;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        .nav-btn.active {
+            color: #007bff;
+            border-bottom-color: #007bff;
+        }
+
+        /* Table Styles */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+        tr:hover {
+            background-color: #f9f9f9;
+        }
+        .message-cell {
+            max-width: 400px;
+            word-wrap: break-word;
+        }
+        .user-link {
+            transition: color 0.1s;
+            cursor: pointer;
+            word-break: break-all;
+        }
+        .user-link:hover {
+            text-decoration: underline;
+            color: #0056b3;
+        }
+        .uid-small {
+            font-size: 10px;
+            color: #999;
+            display: block;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+        }
+        button.action-btn {
+            padding: 10px 20px;
+            border: none;
+            background-color: #007bff;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+        button.action-btn:hover {
+            background-color: #0056b3;
+        }
+        button.action-btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        button.danger-btn {
+            background-color: #ef4444;
+            color: white;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        button.danger-btn:hover {
+            background-color: #dc2626;
+        }
+
+        #loading {
+            text-align: center;
+            font-size: 18px;
+            color: #666;
+            margin: 40px 0;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* User List View Styles */
+        .user-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 10px;
+        }
+        .user-card {
+            background: #fff;
+            border: 1px solid #eee;
+            padding: 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .user-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border-color: #007bff44;
+        }
+        .user-card h3 {
+            margin: 0;
+            color: #333;
+            font-size: 18px;
+        }
+        .user-card p {
+            margin: 0;
+            color: #666;
+            font-size: 13px;
+        }
+
+        /* Breadcrumbs for Individual View */
+        .breadcrumb {
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #666;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .breadcrumb span {
+            cursor: pointer;
+            color: #007bff;
+        }
+        .breadcrumb span:hover {
+            text-decoration: underline;
+        }
+
+        /* Modern Chat Bubble UI */
+        .chat-area {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            max-height: 70vh;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        .bubble-wrapper {
+            display: flex;
+            flex-direction: column;
+            max-width: 80%;
+        }
+
+        .bubble-wrapper.user {
+            align-self: flex-end;
+            align-items: flex-end;
+        }
+
+        .bubble-wrapper.hiyori {
+            align-self: flex-start;
+            align-items: flex-start;
+        }
+
+        .chat-bubble {
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.5;
+            position: relative;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+        }
+
+        .user .chat-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .hiyori .chat-bubble {
+            background: #fff;
+            color: #334155;
+            border: 1px solid #e2e8f0;
+            border-bottom-left-radius: 4px;
+        }
+
+        .bubble-meta {
+            font-size: 11px;
+            color: #94a3b8;
+            margin-top: 5px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .user .bubble-meta {
+            flex-direction: row-reverse;
+        }
+
+        .bubble-sender {
+            font-weight: 700;
+            color: #64748b;
+            margin-bottom: 4px;
+            font-size: 12px;
+        }
+
+        /* System Limits UI */
+        .system-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 10px;
+        }
+
+        .config-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+        }
+
+        .config-card h3 {
+            margin-top: 0;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 10px;
+            color: #334155;
+            font-size: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .form-group label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #475569;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #10b981;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        .config-input {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            width: 120px;
+            font-size: 14px;
+        }
+
+        .p-bar-bg {
+            background-color: #e2e8f0;
+            border-radius: 8px;
+            height: 12px;
+            width: 100%;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .p-bar-fill {
+            background-color: #3b82f6;
+            height: 100%;
+            transition: width 0.5s ease;
+        }
+
+        .p-bar-fill.danger {
+            background-color: #ef4444;
+        }
+
+        .usage-text {
+            font-size: 12px;
+            color: #64748b;
+            text-align: right;
+            margin-top: 4px;
+        }
+
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #10b981;
+            background: #d1fae5;
+            padding: 2px 8px;
+            border-radius: 20px;
+            margin-left: 8px;
+        }
+        .live-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Personality cards */
+        .personality-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 20px;
+        }
+        .personality-card.is-default {
+            border-color: #10b981;
+            box-shadow: 0 0 0 1px #10b98133;
+        }
+        .personality-info { flex: 1; min-width: 0; }
+        .personality-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .default-badge {
+            font-size: 11px;
+            font-weight: 600;
+            background: #d1fae5;
+            color: #065f46;
+            padding: 2px 8px;
+            border-radius: 20px;
+        }
+        .personality-prompt {
+            font-size: 12px;
+            color: #64748b;
+            white-space: pre-wrap;
+            max-height: 80px;
+            overflow: hidden;
+            font-family: monospace;
+            background: #f8fafc;
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            position: relative;
+        }
+        .personality-prompt.expanded { max-height: none; }
+        .personality-actions { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+        .add-form {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .add-form h3 { margin: 0 0 16px; color: #334155; }
+        .add-form input, .add-form textarea {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 13px;
+            font-family: inherit;
+            box-sizing: border-box;
+            margin-top: 4px;
+        }
+        .add-form textarea { font-family: monospace; resize: vertical; }
+        .add-form label { font-size: 13px; font-weight: 500; color: #475569; }
+        .add-form .field { margin-bottom: 14px; }
+    /* Login Overlay */
+    .login-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: #f1f5f9;
+        z-index: 10000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .login-card {
+        background: white;
+        padding: 40px;
+        border-radius: 16px;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+        width: 100%;
+        max-width: 420px;
+        text-align: center;
+    }
+    .login-card h2 { margin: 0 0 24px; color: #1e293b; }
+    .login-card .field { text-align: left; margin-bottom: 20px; }
+    .login-card label { display: block; font-size: 14px; font-weight: 500; color: #64748b; margin-bottom: 6px; }
+    .login-card input { width: 100%; padding: 12px 16px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 15px; box-sizing: border-box; }
+    .login-card input:focus { border-color: #3b82f6; outline: none; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+    .login-card button { width: 100%; margin-top: 10px; padding: 14px; font-size: 16px; font-weight: 600; }
+
+    /* Top Bar */
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    .logout-btn-link {
+        color: #64748b;
+        font-size: 13px;
+        cursor: pointer;
+        text-decoration: underline;
+    }
+    .logout-btn-link:hover { color: #ef4444; }
+</style>
+</head>
+<body>
+
+<div id="login-overlay" class="login-overlay">
+    <div class="login-card">
+        <h2>Admin Login 🌸</h2>
+        <div class="field">
+            <label>Admin Email</label>
+            <input type="email" id="login-email" placeholder="admin@example.com">
+        </div>
+        <div class="field">
+            <label>Password</label>
+            <input type="password" id="login-password" placeholder="••••••••">
+        </div>
+        <button class="action-btn" id="login-btn" onclick="handleAdminLogin()">Login to Dashboard</button>
+        <p id="login-error" style="color: #ef4444; font-size: 13px; margin-top: 16px; display: none;"></p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="dashboard-header">
+        <h1>Hiyori Admin Dashboard 🌸</h1>
+        <span class="logout-btn-link" onclick="handleAdminLogout()">Sign Out</span>
+    </div>
+    
+    <div id="admin-nav" class="admin-nav">
+        <button class="nav-btn" id="btn-recent" onclick="switchView('recent')">Recent Messages <span class="live-badge"><span class="live-dot"></span>LIVE</span></button>
+        <button class="nav-btn active" id="btn-users" onclick="switchView('users')">User Directory</button>
+        <button class="nav-btn" id="btn-system" onclick="switchView('system')">System Limits</button>
+        <button class="nav-btn" id="btn-personalities" onclick="switchView('personalities')">Personalities</button>
+    </div>
+
+    <div id="loading">Loading dashboard...</div>
+
+    <!-- View: Recent Messages -->
+    <div id="view-recent" class="view hidden">
+        <table id="logs-table">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>User</th>
+                    <th>Input</th>
+                    <th>Hiyori Reply</th>
+                </tr>
+            </thead>
+            <tbody id="logs-body"></tbody>
+        </table>
+        <div class="controls" style="justify-content: space-between;">
+            <span id="msg-count" style="font-size: 13px; color: #64748b;"></span>
+            <button class="danger-btn" onclick="handleDeleteAll()">Delete All Messages</button>
+        </div>
+    </div>
+
+    <!-- View: User Directory -->
+    <div id="view-users" class="view hidden">
+        <div class="user-grid" id="user-grid"></div>
+    </div>
+
+    <!-- View: Individual User Chat -->
+    <div id="view-user-chat" class="view hidden">
+        <div class="breadcrumb" style="justify-content: space-between;">
+            <div><span onclick="switchView('users')">Users</span> / <b id="chat-user-name">User Name</b></div>
+            <button id="del-convo-btn" class="danger-btn" style="padding: 6px 12px; font-size: 12px;">Delete Conversation</button>
+        </div>
+        <div id="chat-area" class="chat-area">
+            <!-- Bubbles will be inserted here -->
+        </div>
+    </div>
+
+    <!-- View: Personalities -->
+    <div id="view-personalities" class="view hidden">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div>
+                <h2 style="margin: 0; color: #1e293b;">Character Personalities</h2>
+                <p style="margin: 4px 0 0; font-size: 13px; color: #64748b;">Manage Hiyori's personality modes. Users can switch between active modes. The default mode is used as fallback.</p>
+            </div>
+            <button class="action-btn" onclick="showAddPersonalityForm()">+ Add Personality</button>
+        </div>
+
+        <div class="add-form" id="add-personality-form">
+            <h3>New Personality</h3>
+            <div class="field">
+                <label>ID <span style="color:#94a3b8;font-weight:400;">(slug: lowercase, no spaces, e.g. "tsundere")</span></label>
+                <input type="text" id="new-p-id" placeholder="tsundere">
+            </div>
+            <div class="field">
+                <label>Display Name</label>
+                <input type="text" id="new-p-name" placeholder="Tsundere">
+            </div>
+            <div class="field">
+                <label>System Prompt</label>
+                <textarea id="new-p-prompt" rows="10" placeholder="You are Hiyori...&#10;&#10;You MUST respond in this exact JSON format, no markdown, no code fences:&#10;{&quot;reply_en&quot;: &quot;your reply&quot;, &quot;emotion&quot;: &quot;happy|sad|angry|playful|surprised|shy|neutral&quot;}"></textarea>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>Set as Default Personality</label>
+                <label class="switch"><input type="checkbox" id="new-p-default"><span class="slider"></span></label>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:16px;">
+                <button class="action-btn" style="background:#10b981;" onclick="submitAddPersonality()">Save Personality</button>
+                <button class="action-btn" style="background:#94a3b8;" onclick="hideAddPersonalityForm()">Cancel</button>
+            </div>
+        </div>
+
+        <div id="personalities-list"></div>
+    </div>
+
+    <!-- View: System Limits -->
+    <div id="view-system" class="view hidden">
+        <div class="system-panel" style="grid-template-columns: 1fr 1fr;">
+            
+            <!-- Usage Metrics -->
+            <div class="config-card">
+                <h3 id="billing-month">Monthly Usage (Loading...)</h3>
+                
+                <div style="margin-bottom: 20px;">
+                    <div class="form-group">
+                        <label>TTS Characters Generated</label>
+                        <span id="tts-perc" style="font-weight: bold; font-size: 14px;">0%</span>
+                    </div>
+                    <div class="p-bar-bg"><div id="tts-bar" class="p-bar-fill" style="width: 0%"></div></div>
+                    <div class="usage-text"><span id="tts-used">0</span> / <span id="tts-max">0</span></div>
+                </div>
+
+                <div>
+                    <div class="form-group">
+                        <label>LLM Chat Requests</label>
+                        <span id="chat-perc" style="font-weight: bold; font-size: 14px;">0%</span>
+                    </div>
+                    <div class="p-bar-bg"><div id="chat-bar" class="p-bar-fill" style="width: 0%"></div></div>
+                    <div class="usage-text"><span id="chat-used">0</span> / <span id="chat-max">0</span></div>
+                </div>
+
+            </div>
+
+            <!-- Firestore Daily Usage -->
+            <div class="config-card">
+                <h3 id="firestore-day">Firestore Daily Usage (Loading...)</h3>
+
+                <div style="margin-bottom: 15px;">
+                    <div class="form-group">
+                        <label>📖 Document Reads (today)</label>
+                        <span id="fs-reads-perc" style="font-weight: bold; font-size: 14px;">0%</span>
+                    </div>
+                    <div class="p-bar-bg"><div id="fs-reads-bar" class="p-bar-fill" style="width: 0%"></div></div>
+                    <div class="usage-text"><span id="fs-reads-used">0</span> / <span id="fs-reads-max">50,000</span> <small>(free/day)</small></div>
+                </div>
+
+                <div style="margin-bottom: 15px;">
+                    <div class="form-group">
+                        <label>✏️ Document Writes (today)</label>
+                        <span id="fs-writes-perc" style="font-weight: bold; font-size: 14px;">0%</span>
+                    </div>
+                    <div class="p-bar-bg"><div id="fs-writes-bar" class="p-bar-fill" style="width: 0%"></div></div>
+                    <div class="usage-text"><span id="fs-writes-used">0</span> / <span id="fs-writes-max">20,000</span> <small>(free/day)</small></div>
+                </div>
+
+                <div style="margin-top: 15px; padding-top: 12px; border-top: 1px solid #e2e8f0;">
+                    <div class="form-group">
+                        <label>👤 Registered Accounts</label>
+                        <span id="user-count" style="font-weight: bold; font-size: 18px; color: #3b82f6;">0</span>
+                    </div>
+                    <div class="usage-text">Free limit: 50,000 monthly active users</div>
+                </div>
+            </div>
+
+            <!-- AI Provider Budget -->
+            <div class="config-card">
+                <h3>AI Provider Budget</h3>
+
+                <div style="margin-bottom: 20px;">
+                    <div class="form-group">
+                        <label>Together AI — Llama 3.3 70B</label>
+                        <span id="together-perc" style="font-weight: bold; font-size: 14px;">0%</span>
+                    </div>
+                    <div class="p-bar-bg"><div id="together-bar" class="p-bar-fill" style="width: 0%; background-color: #8b5cf6;"></div></div>
+                    <div class="usage-text">~$<span id="together-spent">0.00</span> spent / $5.00 budget &nbsp;·&nbsp; ~<span id="together-reqs">0</span> requests used</div>
+                </div>
+
+                <div style="margin-bottom: 20px;">
+                    <div class="form-group">
+                        <label>Groq — Llama 3.3 70B (3 keys)</label>
+                        <span id="groq-perc" style="font-weight: bold; font-size: 14px;">0%</span>
+                    </div>
+                    <div class="p-bar-bg"><div id="groq-bar" class="p-bar-fill" style="width: 0%; background-color: #f59e0b;"></div></div>
+                    <div class="usage-text">Fallback only · $6.00 reserve ($2 × 3 keys)</div>
+                </div>
+
+                <div style="font-size: 12px; color: #94a3b8; padding-top: 10px; border-top: 1px solid #e2e8f0;">
+                    Cost estimate: ~$0.00088/request (900 in + 250 out tokens × $0.88/1M).<br>
+                    Together used first; Groq activates only on Together failure.
+                </div>
+            </div>
+
+            <!-- Configuration Form -->
+            <div class="config-card">
+                <h3>Global Kill Switches & Limits</h3>
+                
+                <div class="form-group">
+                    <label>Enable Voice System (TTS)</label>
+                    <label class="switch">
+                        <input type="checkbox" id="cfg-tts-enabled">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label>Enable Chat Backend (LLM)</label>
+                    <label class="switch">
+                        <input type="checkbox" id="cfg-chat-enabled">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="form-group" style="margin-top: 25px;">
+                    <label>Hard Limit: Max TTS Characters</label>
+                    <input type="number" id="cfg-tts-max" class="config-input">
+                </div>
+
+                <div class="form-group">
+                    <label>Hard Limit: Max Chat Requests</label>
+                    <input type="number" id="cfg-chat-max" class="config-input">
+                </div>
+
+                <button class="action-btn" style="width: 100%; margin-top: 20px; background-color: #10b981;" onclick="saveSystemConfig()">Save Configuration</button>
+
+                <div style="margin-top: 30px; padding-top: 20px; border-top: 2px solid #fee2e2;">
+                    <p style="font-size: 13px; color: #ef4444; font-weight: 600; margin: 0 0 10px;">⚠️ Danger Zone</p>
+                    <p style="font-size: 12px; color: #94a3b8; margin: 0 0 12px;">Permanently deletes ALL messages, ALL user accounts (Firestore + Firebase Auth), and ALL memory. Cannot be undone.</p>
+                    <button class="danger-btn" style="width: 100%;" onclick="handleFactoryReset()">Factory Reset (Wipe All Data)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+    import { getFirestore, collection, query, orderBy, limit, getDocs, where, writeBatch, onSnapshot } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDQgQW9vDNmb9zLnh4H7qTQNfUjXTHyJRs",
+        authDomain: "hiyori-44b05.firebaseapp.com",
+        projectId: "hiyori-44b05",
+        storageBucket: "hiyori-44b05.firebasestorage.app",
+        messagingSenderId: "1048574911221",
+        appId: "1:1048574911221:web:ad44cad3ca73d30cfc9bbc",
+        measurementId: "G-ZNPT0ZH1VB"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+    const messagesRef = collection(db, "messages");
+    const usersRef = collection(db, "users");
+
+    const BACKEND = "https://project-qibmt.vercel.app";
+
+    async function getAdminToken() {
+        const user = auth.currentUser;
+        if (!user) return null;
+        return user.getIdToken();
+    }
+
+    // Attempt to verify admin status by calling a protected endpoint
+    async function verifyAdminStatus() {
+        showLoading(true);
+        try {
+            const token = await getAdminToken();
+            if (!token) return false;
+            
+            // We use /admin/config as our verification check
+            const res = await fetch(`${BACKEND}/admin/config`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            
+            if (res.ok) {
+                document.getElementById('login-overlay').style.display = 'none';
+                return true;
+            } else {
+                return false;
+            }
+        } catch (e) {
+            console.error("Verification error:", e);
+            return false;
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    window.handleAdminLogin = async function() {
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value.trim();
+        const errorEl = document.getElementById('login-error');
+        const btn = document.getElementById('login-btn');
+
+        if (!email || !password) {
+            errorEl.innerText = "Please enter both email and password.";
+            errorEl.style.display = 'block';
+            return;
+        }
+
+        errorEl.style.display = 'none';
+        btn.disabled = true;
+        btn.innerText = "Verifying...";
+
+        try {
+            await signInWithEmailAndPassword(auth, email, password);
+            const isAd = await verifyAdminStatus();
+            if (!isAd) {
+                throw new Error("Access Denied: You do not have admin privileges.");
+            }
+            switchView('users');
+        } catch (e) {
+            console.error("Login failed:", e);
+            errorEl.innerText = e.message;
+            errorEl.style.display = 'block';
+            await auth.signOut();
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "Login to Dashboard";
+        }
+    };
+
+    window.handleAdminLogout = async function() {
+        if (!confirm("Are you sure you want to sign out?")) return;
+        await auth.signOut();
+        location.assign(location.href);
+    };
+
+    let uidToUser = {};
+    let currentView = 'recent';
+    const loaded = { users: false, system: false, personalities: false };
+
+    // Active Firestore listeners — unsubscribed on view switch
+    let _unsubRecent = null;
+    let _unsubUserChat = null;
+
+    function stopListeners() {
+        if (_unsubRecent) { _unsubRecent(); _unsubRecent = null; }
+        if (_unsubUserChat) { _unsubUserChat(); _unsubUserChat = null; }
+    }
+
+    // --- State Management ---
+    window.switchView = async function(view, userId = null, userName = null) {
+        // Ensure we are still logged in/admin
+        const token = await getAdminToken();
+        if (!token) {
+            document.getElementById('login-overlay').style.display = 'flex';
+            return;
+        }
+
+        currentView = view;
+        stopListeners();
+
+        // Update nav UI
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+        if (view === 'recent') document.getElementById('btn-recent').classList.add('active');
+        if (view === 'users') document.getElementById('btn-users').classList.add('active');
+        if (view === 'system') document.getElementById('btn-system').classList.add('active');
+        if (view === 'personalities') document.getElementById('btn-personalities').classList.add('active');
+
+        // Hide all views
+        document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+
+        if (view === 'recent') {
+            document.getElementById('view-recent').classList.remove('hidden');
+            loadRecentLive();
+        } else if (view === 'users') {
+            document.getElementById('view-users').classList.remove('hidden');
+            if (!loaded.users) { loaded.users = true; loadUsers(); }
+        } else if (view === 'user-chat') {
+            document.getElementById('view-user-chat').classList.remove('hidden');
+            loadUserChatLive(userId, userName);
+        } else if (view === 'system') {
+            document.getElementById('view-system').classList.remove('hidden');
+            if (!loaded.system) { loaded.system = true; loadSystemConfig(); }
+        } else if (view === 'personalities') {
+            document.getElementById('view-personalities').classList.remove('hidden');
+            if (!loaded.personalities) { loaded.personalities = true; loadPersonalities(); }
+        }
+    };
+
+    // --- Core Logic ---
+
+    async function fetchUserMap() {
+        const snap = await getDocs(usersRef);
+        snap.forEach(doc => {
+            uidToUser[doc.id] = doc.data();
+        });
+    }
+
+    function getUserDisplay(uid) {
+        const user = uidToUser[uid];
+        if (user) {
+            return `<b>${user.username}</b><span class="uid-small">${uid}</span>`;
+        }
+        return `<b>${uid}</b><span class="uid-small">Unknown User</span>`;
+    }
+
+    function formatDate(timestamp) {
+        if (!timestamp) return "N/A";
+        return timestamp.toDate().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function loadRecentLive() {
+        if (Object.keys(uidToUser).length === 0) fetchUserMap().then(startListener).catch(startListener);
+        else startListener();
+
+        function startListener() {
+            showLoading(true);
+            const q = query(messagesRef, orderBy("timestamp", "desc"), limit(50));
+            _unsubRecent = onSnapshot(q, snapshot => {
+                showLoading(false);
+                const tbody = document.getElementById("logs-body");
+                tbody.innerHTML = "";
+                document.getElementById('msg-count').textContent = `Showing ${snapshot.size} latest messages`;
+                snapshot.forEach(docSnap => {
+                    const data = docSnap.data();
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td>${formatDate(data.timestamp)}</td>
+                        <td>
+                            <div class="user-link" onclick="switchView('user-chat', '${data.from}', '${uidToUser[data.from]?.username || data.from}')">
+                                ${getUserDisplay(data.from)}
+                            </div>
+                        </td>
+                        <td class="message-cell">${data.input || ""}</td>
+                        <td class="message-cell"><em>${data.output || ""}</em></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }, err => { console.error(err); showLoading(false); });
+        }
+    }
+
+    async function loadUsers() {
+        showLoading(true);
+        try {
+            const grid = document.getElementById("user-grid");
+            grid.innerHTML = "";
+            
+            if (Object.keys(uidToUser).length === 0) await fetchUserMap();
+
+            Object.keys(uidToUser).forEach(uid => {
+                const user = uidToUser[uid];
+                const card = document.createElement("div");
+                card.className = "user-card";
+                card.onclick = () => switchView('user-chat', uid, user.username);
+                card.innerHTML = `
+                    <h3>${user.username}</h3>
+                    <p>Email: ${user.email}</p>
+                    <p>Joined: ${formatDate(user.createdAt)}</p>
+                    <p style="color:#999;font-size:10px;">UID: ${uid}</p>
+                `;
+                grid.appendChild(card);
+            });
+        } catch (err) {
+            console.error(err);
+        }
+        showLoading(false);
+    }
+
+    function loadUserChatLive(userId, userName) {
+        showLoading(true);
+        document.getElementById('chat-user-name').textContent = userName;
+        document.getElementById('del-convo-btn').onclick = () => handleDeleteUserConvo(userId, userName);
+
+        const chatContainer = document.getElementById("chat-area");
+        chatContainer.innerHTML = "";
+
+        const q = query(messagesRef, where("from", "==", userId), orderBy("timestamp", "asc"), limit(200));
+        _unsubUserChat = onSnapshot(q, snapshot => {
+            showLoading(false);
+            chatContainer.innerHTML = "";
+            if (snapshot.empty) {
+                chatContainer.innerHTML = "<div style='text-align:center; padding: 40px; color: #94a3b8;'>No conversation history yet.</div>";
+                return;
+            }
+            snapshot.forEach(docSnap => {
+                const data = docSnap.data();
+                const timeStr = formatDate(data.timestamp);
+                if (data.input) {
+                    const userWrapper = document.createElement("div");
+                    userWrapper.className = "bubble-wrapper user";
+                    userWrapper.innerHTML = `
+                        <div class="bubble-sender">${userName}</div>
+                        <div class="chat-bubble">${data.input}</div>
+                        <div class="bubble-meta">${timeStr}</div>
+                    `;
+                    chatContainer.appendChild(userWrapper);
+                }
+                if (data.output) {
+                    const hiyoriWrapper = document.createElement("div");
+                    hiyoriWrapper.className = "bubble-wrapper hiyori";
+                    hiyoriWrapper.innerHTML = `
+                        <div class="bubble-sender">Hiyori 🌸</div>
+                        <div class="chat-bubble">${data.output}</div>
+                        <div class="bubble-meta">${timeStr}</div>
+                    `;
+                    chatContainer.appendChild(hiyoriWrapper);
+                }
+            });
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }, err => {
+            showLoading(false);
+            if (err.message.includes("index")) {
+                chatContainer.innerHTML = `<div style='text-align:center; padding: 40px; color: red;'>Firestore index required. Check console for the link.</div>`;
+            }
+            console.error(err);
+        });
+    }
+
+    // --- System Limits Logic ---
+    async function loadSystemConfig() {
+        showLoading(true);
+        try {
+            const token = await getAdminToken();
+            const res = await fetch(`${BACKEND}/admin/config`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+            
+            if(data.error) throw new Error(data.error);
+
+            const { config, usage, monthKey, dayKey, dailyUsage, userCount } = data;
+
+            document.getElementById("billing-month").textContent = `Billing Month: ${monthKey}`;
+
+            // Populate Form
+            document.getElementById("cfg-tts-enabled").checked = config.tts_enabled;
+            document.getElementById("cfg-chat-enabled").checked = config.chat_enabled;
+            document.getElementById("cfg-tts-max").value = config.max_tts_chars;
+            document.getElementById("cfg-chat-max").value = config.max_chat_requests;
+
+            // Populate Monthly Usage
+            const ttsUsed = usage.tts_chars_used || 0;
+            const chatUsed = usage.chat_requests_used || 0;
+            
+            document.getElementById("tts-used").textContent = ttsUsed.toLocaleString();
+            document.getElementById("tts-max").textContent = config.max_tts_chars.toLocaleString();
+            document.getElementById("chat-used").textContent = chatUsed.toLocaleString();
+            document.getElementById("chat-max").textContent = config.max_chat_requests.toLocaleString();
+
+            const ttsPerc = Math.min(100, Math.round((ttsUsed / config.max_tts_chars) * 100)) || 0;
+            const chatPerc = Math.min(100, Math.round((chatUsed / config.max_chat_requests) * 100)) || 0;
+
+            document.getElementById("tts-perc").textContent = `${ttsPerc}%`;
+            document.getElementById("chat-perc").textContent = `${chatPerc}%`;
+
+            const ttsBar = document.getElementById("tts-bar");
+            ttsBar.style.width = `${ttsPerc}%`;
+            if (ttsPerc >= 90) ttsBar.classList.add("danger"); else ttsBar.classList.remove("danger");
+
+            const chatBar = document.getElementById("chat-bar");
+            chatBar.style.width = `${chatPerc}%`;
+            if (chatPerc >= 90) chatBar.classList.add("danger"); else chatBar.classList.remove("danger");
+
+            // Populate Firestore Daily Usage
+            const fsMaxReads = config.max_firestore_reads || 50000;
+            const fsMaxWrites = config.max_firestore_writes || 20000;
+            const fsReads = dailyUsage?.firestore_reads || 0;
+            const fsWrites = dailyUsage?.firestore_writes || 0;
+
+            document.getElementById("firestore-day").textContent = `Firestore Daily Usage: ${dayKey}`;
+            document.getElementById("fs-reads-used").textContent = fsReads.toLocaleString();
+            document.getElementById("fs-reads-max").textContent = fsMaxReads.toLocaleString();
+            document.getElementById("fs-writes-used").textContent = fsWrites.toLocaleString();
+            document.getElementById("fs-writes-max").textContent = fsMaxWrites.toLocaleString();
+
+            const readsPerc = Math.min(100, Math.round((fsReads / fsMaxReads) * 100)) || 0;
+            const writesPerc = Math.min(100, Math.round((fsWrites / fsMaxWrites) * 100)) || 0;
+
+            document.getElementById("fs-reads-perc").textContent = `${readsPerc}%`;
+            document.getElementById("fs-writes-perc").textContent = `${writesPerc}%`;
+
+            const readsBar = document.getElementById("fs-reads-bar");
+            readsBar.style.width = `${readsPerc}%`;
+            if (readsPerc >= 90) readsBar.classList.add("danger"); else readsBar.classList.remove("danger");
+
+            const writesBar = document.getElementById("fs-writes-bar");
+            writesBar.style.width = `${writesPerc}%`;
+            if (writesPerc >= 90) writesBar.classList.add("danger"); else writesBar.classList.remove("danger");
+
+            // User count
+            document.getElementById("user-count").textContent = (userCount || 0).toLocaleString();
+
+            // Together AI budget estimate
+            const COST_PER_REQ = 0.00088; // ~900 in + 250 out tokens @ $0.88/1M
+            const TOGETHER_BUDGET = 5.00;
+            const togetherSpent = Math.min(TOGETHER_BUDGET, chatUsed * COST_PER_REQ);
+            const togetherPerc = Math.min(100, Math.round((togetherSpent / TOGETHER_BUDGET) * 100)) || 0;
+            document.getElementById("together-spent").textContent = togetherSpent.toFixed(2);
+            document.getElementById("together-reqs").textContent = chatUsed.toLocaleString();
+            document.getElementById("together-perc").textContent = `${togetherPerc}%`;
+            const togetherBar = document.getElementById("together-bar");
+            togetherBar.style.width = `${togetherPerc}%`;
+            if (togetherPerc >= 90) togetherBar.classList.add("danger"); else togetherBar.classList.remove("danger");
+
+            // Groq: only kicks in after Together budget is gone (estimate)
+            const groqReqs = Math.max(0, chatUsed - Math.floor(TOGETHER_BUDGET / COST_PER_REQ));
+            const GROQ_BUDGET = 6.00;
+            const groqSpent = Math.min(GROQ_BUDGET, groqReqs * COST_PER_REQ);
+            const groqPerc = Math.min(100, Math.round((groqSpent / GROQ_BUDGET) * 100)) || 0;
+            document.getElementById("groq-perc").textContent = `${groqPerc}%`;
+            const groqBar = document.getElementById("groq-bar");
+            groqBar.style.width = `${groqPerc}%`;
+            if (groqPerc >= 90) groqBar.classList.add("danger"); else groqBar.classList.remove("danger");
+
+        } catch (err) {
+            console.error(err);
+            alert("Failed to load System Config: " + err.message);
+        }
+        showLoading(false);
+    }
+
+    window.saveSystemConfig = async function() {
+        showLoading(true);
+        try {
+            const token = await getAdminToken();
+            const newConfig = {
+                tts_enabled: document.getElementById("cfg-tts-enabled").checked,
+                chat_enabled: document.getElementById("cfg-chat-enabled").checked,
+                max_tts_chars: parseInt(document.getElementById("cfg-tts-max").value) || 0,
+                max_chat_requests: parseInt(document.getElementById("cfg-chat-max").value) || 0
+            };
+
+            const res = await fetch(`${BACKEND}/admin/config`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify(newConfig)
+            });
+
+            const data = await res.json();
+            if(data.error) throw new Error(data.error);
+
+            alert("System Limits Updated Successfully!");
+            loadSystemConfig(); // Reload to refresh visuals
+        } catch (err) {
+            console.error(err);
+            alert("Failed to save config: " + err.message);
+        }
+        showLoading(false);
+    }
+
+    // --- Deletion Logic ---
+
+    window.handleDeleteAll = async function() {
+        if (!confirm("⚠️ CRITICAL ACTION: This will delete ALL chat messages across ALL users. Are you absolutely sure?")) return;
+        
+        showLoading(true);
+        try {
+            const batch = writeBatch(db);
+            const snapshot = await getDocs(messagesRef);
+            
+            if (snapshot.empty) {
+                alert("No messages to delete.");
+                showLoading(false);
+                return;
+            }
+
+            snapshot.forEach(d => batch.delete(d.ref));
+            await batch.commit();
+            
+            alert(`Deleted ${snapshot.size} messages.`);
+            location.reload(); // Refresh to clean state
+        } catch (err) {
+            console.error("Delete All failed:", err);
+            alert("Error: " + err.message);
+        }
+        showLoading(false);
+    };
+
+    window.handleDeleteUserConvo = async function(userId, userName) {
+        if (!confirm(`Are you sure you want to delete all chat history for ${userName}? This cannot be undone.`)) return;
+
+        showLoading(true);
+        try {
+            const q = query(messagesRef, where("from", "==", userId));
+            const snapshot = await getDocs(q);
+            
+            if (snapshot.empty) {
+                alert("No messages found for this user.");
+            } else {
+                const batch = writeBatch(db);
+                snapshot.forEach(d => batch.delete(d.ref));
+                await batch.commit();
+                alert(`Deleted ${snapshot.size} messages for ${userName}.`);
+                switchView('users'); // Go back to directory
+            }
+        } catch (err) {
+            console.error("Delete user convo failed:", err);
+            alert("Error: " + err.message);
+        }
+        showLoading(false);
+    };
+
+    window.handleFactoryReset = async function() {
+        const confirm1 = confirm("⚠️ FACTORY RESET: This will permanently delete ALL messages, ALL user accounts, and ALL memory data. This cannot be undone.\n\nAre you absolutely sure?");
+        if (!confirm1) return;
+        const confirm2 = prompt('Type "RESET" to confirm:');
+        if (confirm2 !== "RESET") { alert("Cancelled."); return; }
+
+        showLoading(true);
+        try {
+            const token = await getAdminToken();
+            const res = await fetch(`${BACKEND}/admin/reset`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+            if (data.error) throw new Error(data.error);
+            const d = data.deleted;
+            alert(`✅ Factory reset complete!\n\nDeleted:\n• ${d.messages} messages\n• ${d.users} user profiles\n• ${d.user_memory} memory records\n• ${d.auth_users} auth accounts`);
+            location.reload();
+        } catch (err) {
+            console.error(err);
+            alert("Reset failed: " + err.message);
+        }
+        showLoading(false);
+    };
+
+    function showLoading(isLoading) {
+        document.getElementById('loading').className = isLoading ? "" : "hidden";
+    }
+
+    // --- Personalities ---
+
+    async function loadPersonalities() {
+        showLoading(true);
+        try {
+            const token = await getAdminToken();
+            const res = await fetch(`${BACKEND}/admin/personalities`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+            if (data.error) throw new Error(data.error);
+            renderPersonalities(data);
+        } catch (err) {
+            console.error(err);
+            document.getElementById('personalities-list').innerHTML = `<p style="color:red;">Failed to load personalities: ${err.message}</p>`;
+        }
+        showLoading(false);
+    }
+
+    function renderPersonalities(list) {
+        const container = document.getElementById('personalities-list');
+        container.innerHTML = '';
+        if (!list.length) {
+            container.innerHTML = '<p style="color:#94a3b8; text-align:center; padding:40px;">No personalities found.</p>';
+            return;
+        }
+        list.forEach(p => {
+            const card = document.createElement('div');
+            card.className = `personality-card${p.isDefault ? ' is-default' : ''}`;
+            card.innerHTML = `
+                <div class="personality-info">
+                    <div class="personality-name">
+                        ${p.name}
+                        ${p.isDefault ? '<span class="default-badge">DEFAULT</span>' : ''}
+                        <span style="font-size:11px;color:#94a3b8;font-weight:400;">id: ${p.id}</span>
+                    </div>
+                    <div class="personality-prompt" onclick="this.classList.toggle('expanded')" title="Click to expand">${p.prompt}</div>
+                    <div style="font-size:11px;color:#94a3b8;margin-top:4px;">Click prompt to expand/collapse</div>
+                </div>
+                <div class="personality-actions">
+                    ${!p.isDefault ? `<button class="action-btn" style="background:#10b981;font-size:12px;padding:7px 14px;" onclick="setDefaultPersonality('${p.id}')">Set Default</button>` : ''}
+                    <button class="danger-btn" style="font-size:12px;padding:7px 14px;" ${p.isDefault ? 'disabled title="Cannot delete the default personality"' : ''} onclick="deletePersonality('${p.id}', '${p.name}')">Delete</button>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    window.showAddPersonalityForm = function() {
+        document.getElementById('add-personality-form').style.display = 'block';
+        document.getElementById('new-p-id').focus();
+    };
+
+    window.hideAddPersonalityForm = function() {
+        document.getElementById('add-personality-form').style.display = 'none';
+        document.getElementById('new-p-id').value = '';
+        document.getElementById('new-p-name').value = '';
+        document.getElementById('new-p-prompt').value = '';
+        document.getElementById('new-p-default').checked = false;
+    };
+
+    window.submitAddPersonality = async function() {
+        const id = document.getElementById('new-p-id').value.trim();
+        const name = document.getElementById('new-p-name').value.trim();
+        const prompt = document.getElementById('new-p-prompt').value.trim();
+        const isDefault = document.getElementById('new-p-default').checked;
+
+        if (!id || !name || !prompt) { alert('ID, name, and prompt are all required.'); return; }
+        if (!/^[a-z0-9_-]+$/.test(id)) { alert('ID must be lowercase letters, numbers, hyphens, or underscores only.'); return; }
+
+        showLoading(true);
+        try {
+            const token = await getAdminToken();
+            const res = await fetch(`${BACKEND}/admin/personalities`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ id, name, prompt, isDefault })
+            });
+            const data = await res.json();
+            if (data.error) throw new Error(data.error);
+            hideAddPersonalityForm();
+            loaded.personalities = false;
+            loadPersonalities();
+        } catch (err) {
+            console.error(err);
+            alert('Failed to save personality: ' + err.message);
+        }
+        showLoading(false);
+    };
+
+    window.setDefaultPersonality = async function(id) {
+        showLoading(true);
+        try {
+            // Fetch current personality to preserve its data, just flip isDefault
+            const token = await getAdminToken();
+            const listRes = await fetch(`${BACKEND}/admin/personalities`, { headers: { 'Authorization': `Bearer ${token}` } });
+            const list = await listRes.json();
+            const p = list.find(x => x.id === id);
+            if (!p) throw new Error('Personality not found');
+
+            const res = await fetch(`${BACKEND}/admin/personalities`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ id: p.id, name: p.name, prompt: p.prompt, isDefault: true })
+            });
+            const data = await res.json();
+            if (data.error) throw new Error(data.error);
+            loaded.personalities = false;
+            loadPersonalities();
+        } catch (err) {
+            console.error(err);
+            alert('Failed to set default: ' + err.message);
+        }
+        showLoading(false);
+    };
+
+    window.deletePersonality = async function(id, name) {
+        if (!confirm(`Delete personality "${name}"? Users currently on this mode will be switched to the default.`)) return;
+        showLoading(true);
+        try {
+            const token = await getAdminToken();
+            const res = await fetch(`${BACKEND}/admin/personalities/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+            if (data.error) throw new Error(data.error);
+            loaded.personalities = false;
+            loadPersonalities();
+        } catch (err) {
+            console.error(err);
+            alert('Failed to delete personality: ' + err.message);
+        }
+        showLoading(false);
+    };
+
+    // --- Init ---
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            const isAd = await verifyAdminStatus();
+            if (isAd) {
+                switchView('users');
+            } else {
+                await auth.signOut();
+                document.getElementById('login-overlay').style.display = 'flex';
+            }
+        } else {
+            document.getElementById('login-overlay').style.display = 'flex';
+        }
+    });
+
+    function init() {
+        showLoading(false);
+    }
+
+    init();
+</script>
+
+</body>
+</html>
